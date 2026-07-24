@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For Jazzmyn</title>
+
+<!-- Google Fonts: Fraunces (headline + seal glyph), Source Serif 4 (letter body), Inter (small tracked labels) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,400;1,9..144,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    /* Monochrome sepia / brass palette — no color hues, warm brown-black only */
+    --bg-deep: #120d09;
+    --bg-mid: #2b2015;
+    --paper: #F3E8D6;
+    --ink-headline: #2A1B10;
+    --ink-body: #5C4A36;
+    --brass-light: #D9BF97;
+    --brass-mid: #8B6B43;
+    --brass-dark: #3B2A18;
+    --doodle-ink: rgba(59, 42, 24, 0.55);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin: 0;
+    padding: 0;
+    height: 100%;
+  }
+
+  body{
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 38%, var(--bg-mid) 0%, var(--bg-deep) 72%);
+    color: var(--brass-light);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* ---------- Ambient drifting particles (warm dust motes) ---------- */
+  #ambient{
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .drift-dot{
+    position: absolute;
+    bottom: -10px;
+    width: var(--size, 4px);
+    height: var(--size, 4px);
+    border-radius: 50%;
+    background: var(--brass-light);
+    opacity: 0;
+    filter: blur(0.5px);
+    animation: drift-up var(--dur, 14s) linear infinite;
+    animation-delay: var(--delay, 0s);
+  }
+
+  @keyframes drift-up{
+    0%   { transform: translateY(0) translateX(0); opacity: 0; }
+    10%  { opacity: var(--peak-opacity, 0.3); }
+    85%  { opacity: var(--peak-opacity, 0.3); }
+    100% { transform: translateY(-105vh) translateX(var(--drift-x, 10px)); opacity: 0; }
+  }
+
+  /* ---------- Scene / layout ---------- */
+  .scene{
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+  }
+
+  /* ---------- Intro (label, envelope, hint) ---------- */
+  .intro{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    text-align: center;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .intro.is-hidden{
+    opacity: 0;
+    transform: scale(0.96);
+    pointer-events: none;
+  }
+
+  .eyebrow-label{
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--brass-mid);
+    margin: 0;
+  }
+
+  .hint{
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass-dark);
+    margin: 0;
+  }
+
+  /* ---------- The envelope ---------- */
+  .envelope-scene{
+    position: relative;
+    width: 210px;
+    height: 150px;
+  }
+
+  .envelope{
+    all: unset;
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 210px;
+    height: 150px;
+    cursor: pointer;
+  }
+
+  .envelope:focus-visible{
+    outline: 2px solid var(--brass-light);
+    outline-offset: 8px;
+    border-radius: 4px;
+  }
+
+  /* Soft contact shadow beneath the envelope */
+  .envelope-shadow{
+    position: absolute;
+    left: 10%;
+    bottom: -14px;
+    width: 80%;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 72%);
+    z-index: 0;
+  }
+
+  /* The paper letter tucked inside, hidden behind the body until opened */
+  .envelope-letter{
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    width: 168px;
+    height: 108px;
+    background: var(--paper);
+    border-radius: 3px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+    transform: translate(-50%, 0);
+    z-index: 1;
+    transition: transform 0.8s cubic-bezier(.2,.7,.2,1), opacity 0.4s ease;
+  }
+
+  /* The envelope's back / pouch */
+  .envelope-body{
+    position: absolute;
+    inset: 0;
+    border-radius: 5px;
+    background: linear-gradient(160deg, #6b4a2c 0%, #4a3320 55%, #2a1c10 100%);
+    box-shadow:
+      0 0 0 1px rgba(217,191,151,0.14),
+      0 10px 30px rgba(0,0,0,0.5);
+    z-index: 2;
+    animation: glow-pulse 3.6s ease-in-out infinite;
+  }
+
+  @keyframes glow-pulse{
+    0%, 100% { filter: drop-shadow(0 0 10px rgba(217,191,151,0.22)); }
+    50%      { filter: drop-shadow(0 0 22px rgba(217,191,151,0.42)); }
+  }
+
+  /* The flap folded over the top, clipped into a triangle */
+  .envelope-flap{
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    clip-path: polygon(0 0, 100% 0, 50% 68%);
+    background: linear-gradient(200deg, #7a5636 0%, #4d3520 60%, #2a1c10 100%);
+    box-shadow: inset 0 1px 0 rgba(217,191,151,0.2);
+    transform-origin: top center;
+    transition: transform 0.6s ease, opacity 0.5s ease;
+  }
+
+  /* The little wax-stamp monogram sitting at the flap's tip */
+  .envelope-seal{
+    position: absolute;
+    top: 84px;
+    left: 50%;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    transform: translate(-50%, 0);
+    background: radial-gradient(circle at 34% 30%, #8f6b3f 0%, #5a3f22 60%, #2f1f10 100%);
+    box-shadow: 0 0 0 1px rgba(217,191,151,0.18), 0 3px 10px rgba(0,0,0,0.4);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 19px;
+    color: var(--brass-light);
+    transition: transform 0.6s ease, opacity 0.5s ease;
+  }
+
+  /* Opened state */
+  .envelope-scene.is-open .envelope-flap{
+    transform: translateY(-16px) rotate(-9deg);
+    opacity: 0;
+  }
+  .envelope-scene.is-open .envelope-seal{
+    transform: translate(-50%, -16px) rotate(-9deg);
+    opacity: 0;
+  }
+  .envelope-scene.is-open .envelope-letter{
+    transform: translate(-50%, -78px) scale(1.02);
+  }
+  .envelope-scene.is-open .envelope-body{
+    animation: none;
+  }
+
+  /* Radial flash at the moment the envelope opens */
+  .flash{
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.4);
+    background: radial-gradient(circle, rgba(255,250,240,0.9) 0%, rgba(217,191,151,0.45) 45%, rgba(217,191,151,0) 72%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .flash.is-flashing{
+    animation: flash-pop 0.55s ease-out forwards;
+  }
+
+  @keyframes flash-pop{
+    0%   { opacity: 0.85; transform: translate(-50%, -50%) scale(0.4); }
+    40%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(7); }
+  }
+
+  /* Gold dust flecks drifting out from the seal */
+  .flecks{
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .fleck{
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--fs, 5px);
+    height: var(--fs, 5px);
+    margin: calc(var(--fs, 5px) / -2);
+    border-radius: 999px;
+    background: var(--brass-light);
+    opacity: 0;
+  }
+
+  .fleck.is-bursting{
+    animation: fleck-burst 1s cubic-bezier(.2,.7,.3,1) forwards;
+  }
+
+  @keyframes fleck-burst{
+    0%   { opacity: 0.9; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--tx), calc(var(--ty) + 60px)) scale(0.4); }
+  }
+
+  /* ---------- Card (the letter itself) ----------
+     Landscape sheet that scales with the browser tab: width and height are
+     each capped as a share of the viewport, so the whole letter stays in
+     view as the window is resized. Header/footer stay put; only the body
+     scrolls internally if the tab is too short to show every paragraph. */
+  .card{
+    position: absolute;
+    width: min(92vw, 980px);
+    height: min(88vh, 620px);
+    display: flex;
+    flex-direction: column;
+    background:
+      repeating-linear-gradient(135deg, rgba(59,42,24,0.02) 0 2px, transparent 2px 4px),
+      var(--paper);
+    color: var(--ink-body);
+    border-radius: 6px;
+    border: 1px solid rgba(59,42,24,0.22);
+    padding: clamp(22px, 3.4vw, 50px) clamp(24px, 4.4vw, 60px) clamp(18px, 2.6vw, 32px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.05);
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+    pointer-events: none;
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(.2,.7,.2,1);
+  }
+
+  /* Inner hairline frame for a luxury stationery feel */
+  .card::before{
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border: 1px solid rgba(59,42,24,0.15);
+    pointer-events: none;
+  }
+
+  .card.is-visible{
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+  }
+
+  .corner-flourish{
+    position: absolute;
+    top: 16px;
+    width: 38px;
+    height: 38px;
+    stroke: var(--doodle-ink);
+    fill: none;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+  }
+  .corner-flourish--left{ left: 16px; }
+  .corner-flourish--right{ right: 16px; transform: scaleX(-1); }
+
+  .card-top{
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 clamp(10px, 1.6vh, 18px);
+  }
+
+  .card-label{
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--brass-mid);
+    margin: 0;
+  }
+
+  .trophy-icon{
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    stroke: var(--brass-mid);
+    fill: none;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .headline-wrap{
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 0 clamp(8px, 1.4vh, 14px);
+  }
+
+  .laurel{
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    stroke: var(--doodle-ink);
+    fill: none;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+  }
+  .laurel--right{ transform: scaleX(-1); }
+
+  .card-headline{
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(20px, 2.6vw, 34px);
+    line-height: 1.28;
+    color: var(--ink-headline);
+    margin: 0;
+    text-align: center;
+  }
+
+  .flourish-divider{
+    flex: none;
+    width: 70px;
+    height: 10px;
+    margin: 6px auto clamp(12px, 2.2vh, 26px);
+    background:
+      radial-gradient(circle, var(--brass-mid) 0 2px, transparent 2.5px) center / 6px 6px no-repeat,
+      linear-gradient(to right, transparent, var(--brass-mid) 20%, var(--brass-mid) 80%, transparent);
+    background-size: 6px 6px, 100% 1px;
+    background-position: center, center;
+    background-repeat: no-repeat;
+    opacity: 0.6;
+  }
+
+  .card-body{
+    flex: 1 1 auto;
+    min-height: 0; /* required for a flex child to actually scroll instead of overflowing */
+    overflow-y: auto;
+    padding-right: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(139,107,67,0.35) transparent;
+  }
+
+  .card-body::-webkit-scrollbar{ width: 6px; }
+  .card-body::-webkit-scrollbar-thumb{ background: rgba(139,107,67,0.35); border-radius: 3px; }
+  .card-body::-webkit-scrollbar-track{ background: transparent; }
+
+  .card-body p{
+    font-family: 'Source Serif 4', serif;
+    font-size: clamp(13px, 1.5vw, 17px);
+    line-height: 1.65;
+    color: var(--ink-body);
+    margin: 0 0 clamp(10px, 1.6vh, 20px);
+  }
+
+  .drop-cap{
+    float: left;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 3.2em;
+    line-height: 0.78;
+    padding: 0.04em 0.09em 0 0;
+    color: var(--ink-headline);
+  }
+
+  .team-row{
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 26px;
+    margin: 4px auto clamp(12px, 2vh, 22px);
+  }
+
+  .team-figure{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stick-figure{
+    width: 22px;
+    height: 38px;
+    stroke: var(--brass-mid);
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .team-figure--lead .stick-figure{
+    width: 26px;
+    height: 44px;
+    stroke: var(--ink-headline);
+    filter: drop-shadow(0 0 5px rgba(139,107,67,0.45));
+  }
+
+  .team-initial{
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--brass-mid);
+  }
+
+  .team-figure--lead .team-initial{
+    color: var(--ink-headline);
+    font-weight: 600;
+  }
+
+  .card-signoff{
+    flex: none;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(14px, 1.5vw, 17px);
+    color: var(--ink-headline);
+    margin: clamp(14px, 2vh, 26px) 0 0;
+    text-align: right;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 700px){
+    /* Small/tall tabs: let the sheet grow with its content instead of
+       forcing a landscape box, and scroll the whole card as one unit. */
+    .card{
+      width: min(94vw, 620px);
+      height: auto;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .card-body{
+      flex: none;
+      overflow-y: visible;
+      padding-right: 0;
+    }
+  }
+
+  @media (max-width: 480px){
+    .card{
+      border-radius: 4px;
+    }
+    .card::before{ inset: 10px; }
+    .corner-flourish{ width: 28px; height: 28px; }
+    .envelope-scene{ transform: scale(0.82); }
+    .laurel{ display: none; }
+    .team-row{ gap: 16px; }
+  }
+
+  /* ---------- Reduced motion: fades only, no glow pulse / particles / bursts ---------- */
+  @media (prefers-reduced-motion: reduce){
+    .envelope-body{ animation: none; filter: drop-shadow(0 0 14px rgba(217,191,151,0.3)); }
+    .envelope-flap, .envelope-seal, .envelope-letter{ transition: opacity 0.5s ease; }
+    .envelope-scene.is-open .envelope-flap,
+    .envelope-scene.is-open .envelope-seal{
+      transform: none;
+      opacity: 0;
+    }
+    .envelope-scene.is-open .envelope-letter{ transform: translate(-50%, 0); }
+    .flash.is-flashing{ animation: none; opacity: 0; }
+    .fleck{ display: none; }
+    .card, .intro{ transition: opacity 0.6s ease; }
+    .intro.is-hidden{ transform: none; }
+    .card.is-visible{ transform: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Ambient drifting particles, populated by JS -->
+  <div id="ambient" aria-hidden="true"></div>
+
+  <main class="scene">
+
+    <!-- Intro: label, envelope button, hint -->
+    <div class="intro" id="intro">
+      <p class="eyebrow-label">A note for Jazzmyn</p>
+
+      <div class="envelope-scene" id="envelopeScene">
+        <div class="flash" id="flash" aria-hidden="true"></div>
+        <div class="flecks" id="flecks" aria-hidden="true"></div>
+
+        <button type="button" class="envelope" id="envelopeButton" aria-label="Open the letter for Jazzmyn">
+          <span class="envelope-shadow" aria-hidden="true"></span>
+          <span class="envelope-letter" aria-hidden="true"></span>
+          <span class="envelope-body" aria-hidden="true"></span>
+          <span class="envelope-flap" aria-hidden="true"></span>
+          <span class="envelope-seal" aria-hidden="true">J</span>
+        </button>
+      </div>
+
+      <p class="hint">tap the envelope to open</p>
+    </div>
+
+    <!-- The letter itself -->
+    <article class="card" id="card" aria-live="polite">
+
+      <svg class="corner-flourish corner-flourish--left" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M2 20 C2 8 8 2 20 2" />
+        <path d="M8 20 C8 12 12 8 20 8" />
+      </svg>
+      <svg class="corner-flourish corner-flourish--right" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M2 20 C2 8 8 2 20 2" />
+        <path d="M8 20 C8 12 12 8 20 8" />
+      </svg>
+
+      <div class="card-top">
+        <p class="card-label">On everything you carried this year</p>
+        <svg class="trophy-icon" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M12 6 H28 V12 C28 18 24 21 20 21 C16 21 12 18 12 12 Z" />
+          <path d="M12 8 C7 8 6 14 12 15" />
+          <path d="M28 8 C33 8 34 14 28 15" />
+          <line x1="20" y1="21" x2="20" y2="28" />
+          <line x1="14" y1="32" x2="26" y2="32" />
+          <line x1="16" y1="28" x2="24" y2="28" />
+        </svg>
+      </div>
+
+      <div class="headline-wrap">
+        <svg class="laurel laurel--left" viewBox="0 0 60 60" aria-hidden="true">
+          <path d="M50 55 C 30 50, 15 40, 10 15" />
+          <ellipse cx="14" cy="20" rx="6" ry="3" transform="rotate(-40 14 20)"/>
+          <ellipse cx="18" cy="30" rx="6" ry="3" transform="rotate(-25 18 30)"/>
+          <ellipse cx="24" cy="39" rx="6" ry="3" transform="rotate(-10 24 39)"/>
+          <ellipse cx="32" cy="46" rx="6" ry="3" transform="rotate(5 32 46)"/>
+          <ellipse cx="41" cy="51" rx="6" ry="3" transform="rotate(15 41 51)"/>
+        </svg>
+        <h1 class="card-headline">Congratulations, Jazzmyn — you carried more than anyone saw.</h1>
+        <svg class="laurel laurel--right" viewBox="0 0 60 60" aria-hidden="true">
+          <path d="M50 55 C 30 50, 15 40, 10 15" />
+          <ellipse cx="14" cy="20" rx="6" ry="3" transform="rotate(-40 14 20)"/>
+          <ellipse cx="18" cy="30" rx="6" ry="3" transform="rotate(-25 18 30)"/>
+          <ellipse cx="24" cy="39" rx="6" ry="3" transform="rotate(-10 24 39)"/>
+          <ellipse cx="32" cy="46" rx="6" ry="3" transform="rotate(5 32 46)"/>
+          <ellipse cx="41" cy="51" rx="6" ry="3" transform="rotate(15 41 51)"/>
+        </svg>
+      </div>
+
+      <div class="flourish-divider" aria-hidden="true"></div>
+
+      <div class="card-body">
+        <p><span class="drop-cap">I</span> know you've said before that you feel like you're the one holding your group back. But look at what you actually built together: champions in BusVen, with the best booth, the Student's Choice award, and the highest sales in the room. Best work in Brand and Packaging. A capstone you stood up and defended. None of that happens by accident, and none of it happens without you.</p>
+
+        <p>I also know what it cost you to get there — the nights you didn't really sleep, the version of the work you kept fixing at 2am because it wasn't good enough yet, even when it already was. You've carried more than anyone saw.</p>
+
+        <p>So this isn't really about one project, or even one group's results. It's about you — the way you show up, the way you carry things through even when you're running on nothing. That's not something you owe anyone. It's just who you are, and it's remarkable.</p>
+
+        <p>You, Kit, Mira, and Nelle did this together. But you were never dragging anyone down. If anything, you were the one making sure it got done.</p>
+
+        <div class="team-row" aria-hidden="true">
+          <div class="team-figure team-figure--lead">
+            <svg class="stick-figure" viewBox="0 0 24 40">
+              <circle cx="12" cy="6" r="5" />
+              <line x1="12" y1="11" x2="12" y2="26" />
+              <line x1="12" y1="15" x2="4" y2="6" />
+              <line x1="12" y1="15" x2="20" y2="6" />
+              <line x1="12" y1="26" x2="5" y2="38" />
+              <line x1="12" y1="26" x2="19" y2="38" />
+            </svg>
+            <span class="team-initial">J</span>
+          </div>
+          <div class="team-figure">
+            <svg class="stick-figure" viewBox="0 0 24 40">
+              <circle cx="12" cy="6" r="5" />
+              <line x1="12" y1="11" x2="12" y2="26" />
+              <line x1="12" y1="15" x2="4" y2="6" />
+              <line x1="12" y1="15" x2="20" y2="6" />
+              <line x1="12" y1="26" x2="5" y2="38" />
+              <line x1="12" y1="26" x2="19" y2="38" />
+            </svg>
+            <span class="team-initial">K</span>
+          </div>
+          <div class="team-figure">
+            <svg class="stick-figure" viewBox="0 0 24 40">
+              <circle cx="12" cy="6" r="5" />
+              <line x1="12" y1="11" x2="12" y2="26" />
+              <line x1="12" y1="15" x2="4" y2="6" />
+              <line x1="12" y1="15" x2="20" y2="6" />
+              <line x1="12" y1="26" x2="5" y2="38" />
+              <line x1="12" y1="26" x2="19" y2="38" />
+            </svg>
+            <span class="team-initial">M</span>
+          </div>
+          <div class="team-figure">
+            <svg class="stick-figure" viewBox="0 0 24 40">
+              <circle cx="12" cy="6" r="5" />
+              <line x1="12" y1="11" x2="12" y2="26" />
+              <line x1="12" y1="15" x2="4" y2="6" />
+              <line x1="12" y1="15" x2="20" y2="6" />
+              <line x1="12" y1="26" x2="5" y2="38" />
+              <line x1="12" y1="26" x2="19" y2="38" />
+            </svg>
+            <span class="team-initial">N</span>
+          </div>
+        </div>
+
+        <p>Congratulations, on all of it. You've more than earned it.</p>
+      </div>
+
+      <p class="card-signoff">— someone who's really proud of you</p>
+    </article>
+
+  </main>
+
+<script>
+(function(){
+  'use strict';
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var intro          = document.getElementById('intro');
+  var envelopeScene  = document.getElementById('envelopeScene');
+  var envelopeButton = document.getElementById('envelopeButton');
+  var flash          = document.getElementById('flash');
+  var flecksHost     = document.getElementById('flecks');
+  var card           = document.getElementById('card');
+  var ambient        = document.getElementById('ambient');
+
+  var hasOpened = false;
+
+  /* ---------- Ambient background particles ---------- */
+  function spawnAmbientDots(){
+    if (reduceMotion) return; // keep the background still for reduced-motion users
+
+    var count = 20;
+    for (var i = 0; i < count; i++){
+      var dot = document.createElement('div');
+      dot.className = 'drift-dot';
+
+      var size = 2 + Math.random() * 3;           // 2px - 5px
+      var left = Math.random() * 100;              // vw percentage
+      var duration = 12 + Math.random() * 10;      // 12s - 22s
+      var delay = Math.random() * -22;              // negative = already mid-flight on load
+      var driftX = (Math.random() * 60 - 30) + 'px';
+      var peakOpacity = 0.12 + Math.random() * 0.26;
+
+      dot.style.setProperty('--size', size + 'px');
+      dot.style.setProperty('--dur', duration + 's');
+      dot.style.setProperty('--delay', delay + 's');
+      dot.style.setProperty('--drift-x', driftX);
+      dot.style.setProperty('--peak-opacity', peakOpacity);
+      dot.style.left = left + 'vw';
+
+      ambient.appendChild(dot);
+    }
+  }
+
+  /* ---------- Gold dust fleck burst ---------- */
+  function spawnFlecks(){
+    if (reduceMotion) return;
+
+    var count = 12 + Math.floor(Math.random() * 3); // 12-14 flecks
+
+    for (var i = 0; i < count; i++){
+      var fleck = document.createElement('span');
+      fleck.className = 'fleck';
+
+      var angle = (Math.PI * 2 * i) / count + (Math.random() * 0.5 - 0.25);
+      var distance = 50 + Math.random() * 60;
+      var tx = Math.cos(angle) * distance;
+      var ty = Math.sin(angle) * distance;
+      var size = 3 + Math.random() * 4;
+
+      fleck.style.setProperty('--tx', tx + 'px');
+      fleck.style.setProperty('--ty', ty + 'px');
+      fleck.style.setProperty('--fs', size + 'px');
+
+      flecksHost.appendChild(fleck);
+
+      // Trigger the animation on the next frame so the transition applies
+      requestAnimationFrame(function(el){
+        return function(){ el.classList.add('is-bursting'); };
+      }(fleck));
+    }
+  }
+
+  /* ---------- Reveal sequence ---------- */
+  function openLetter(){
+    if (hasOpened) return;
+    hasOpened = true;
+
+    if (reduceMotion){
+      // Minimal, fade-only sequence
+      intro.classList.add('is-hidden');
+      setTimeout(function(){
+        card.classList.add('is-visible');
+      }, 350);
+      return;
+    }
+
+    // 1. Open the envelope: flap lifts away, letter slides up from inside
+    envelopeScene.classList.add('is-open');
+
+    // 2. Flash + gold dust flecks fire at the same moment
+    flash.classList.add('is-flashing');
+    spawnFlecks();
+
+    // 3. Fade the whole intro block out shortly after
+    setTimeout(function(){
+      intro.classList.add('is-hidden');
+    }, 550);
+
+    // 4. Bring the card in once the envelope has finished opening
+    setTimeout(function(){
+      card.classList.add('is-visible');
+    }, 1000);
+  }
+
+  envelopeButton.addEventListener('click', openLetter);
+
+  // Enter/Space are handled natively by <button>, this is a safety net only
+  envelopeButton.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+      e.preventDefault();
+      openLetter();
+    }
+  });
+
+  spawnAmbientDots();
+})();
+</script>
+
+</body>
+</html>
